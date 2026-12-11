@@ -1,0 +1,208 @@
+﻿@using Microsoft.AspNetCore.Identity
+@inject SignInManager<IdentityUser> SignInManager
+@inject UserManager<IdentityUser> UserManager
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>@ViewData["Title"] - Livumile Wellness</title>
+
+    <script type="importmap"></script>
+
+    <link rel="stylesheet"
+          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <link rel="stylesheet"
+          href="~/css/site.css"
+          asp-append-version="true" />
+
+    <link rel="stylesheet"
+          href="~/Livumile.styles.css"
+          asp-append-version="true" />
+</head>
+
+<body class="d-flex flex-column min-vh-100">
+
+    <header>
+
+        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm">
+
+            <div class="container">
+
+                <a class="navbar-brand fw-bold text-primary fs-4"
+                   asp-controller="Home"
+                   asp-action="Index">
+                    Livumile
+                    <span class="text-muted fs-6">Wellness</span>
+                </a>
+
+                <button class="navbar-toggler"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#livumileNavbar"
+                        aria-controls="livumileNavbar"
+                        aria-expanded="false"
+                        aria-label="Toggle navigation">
+
+                    <span class="navbar-toggler-icon"></span>
+
+                </button>
+
+                <div class="collapse navbar-collapse"
+                     id="livumileNavbar">
+
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+
+                        <li class="nav-item">
+                            <a class="nav-link"
+                               asp-controller="Home"
+                               asp-action="Index">
+                                Home
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link"
+                               asp-controller="Services"
+                               asp-action="Index">
+                                Services
+                            </a>
+                        </li>
+
+                        @if (User.Identity?.IsAuthenticated == true
+                             && User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link fw-semibold text-primary"
+                                   asp-controller="AdminServices"
+                                   asp-action="Index">
+                                    Admin Dashboard
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link fw-semibold text-primary"
+                                   asp-controller="AdminAppointments"
+                                   asp-action="Index">
+                                    Manage Appointments
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link fw-semibold text-primary"
+                                   asp-controller="AdminDateClosures"
+                                   asp-action="Index">
+                                    Date Closures
+                                </a>
+                            </li>
+                        }
+
+                    </ul>
+
+                    <ul class="navbar-nav align-items-lg-center">
+
+                        @if (SignInManager.IsSignedIn(User))
+                        {
+                            @if (!User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link"
+                                       asp-controller="Booking"
+                                       asp-action="MyAppointments">
+                                        My Appointments
+                                    </a>
+                                </li>
+                            }
+
+                            <li class="nav-item">
+                                <span class="nav-link text-muted">
+                                    Welcome, @User.Identity?.Name
+                                </span>
+                            </li>
+
+                            <li class="nav-item">
+
+                                <form asp-controller="Account"
+                                      asp-action="Logout"
+                                      method="post"
+                                      class="d-inline">
+
+                                    <button type="submit"
+                                            class="btn btn-outline-primary btn-sm ms-lg-2">
+                                        Logout
+                                    </button>
+
+                                </form>
+
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link"
+                                   asp-controller="Account"
+                                   asp-action="Register">
+                                    Register
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="btn btn-primary btn-sm ms-lg-2"
+                                   asp-controller="Account"
+                                   asp-action="Login">
+                                    Login
+                                </a>
+                            </li>
+                        }
+
+                    </ul>
+
+                </div>
+
+            </div>
+
+        </nav>
+
+    </header>
+
+    <div class="container flex-grow-1">
+
+        <main role="main" class="py-3">
+            @RenderBody()
+        </main>
+
+    </div>
+
+    <footer class="border-top text-muted py-3 mt-auto">
+
+        <div class="container text-center">
+
+            &copy; @DateTime.Now.Year - Livumile Wellness
+
+            <span class="mx-2">|</span>
+
+            <a asp-controller="Home"
+               asp-action="Privacy"
+               class="text-decoration-none">
+                Privacy Policy
+            </a>
+
+        </div>
+
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="~/js/site.js"
+            asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+</html>

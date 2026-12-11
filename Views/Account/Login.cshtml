@@ -1,0 +1,106 @@
+﻿@model Livumile.ViewModels.LoginViewModel
+
+@{
+    ViewData["Title"] = "Customer Login";
+}
+
+<div class="container py-5">
+
+    <div class="card border-0 shadow-sm rounded-4 mx-auto"
+         style="max-width: 450px;">
+
+        <div class="card-body p-4 p-md-5">
+
+            <div class="text-center mb-4">
+                <span class="text-primary fw-semibold text-uppercase">
+                    Livumile Wellness
+                </span>
+
+                <h2 class="fw-bold mt-2">
+                    Welcome Back
+                </h2>
+
+                <p class="text-muted">
+                    Sign in to manage your consultations and bookings.
+                </p>
+            </div>
+
+            <form asp-controller="Account"
+                  asp-action="Login"
+                  method="post">
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3">
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Email"
+                           class="form-label fw-semibold">
+                        Email Address
+                    </label>
+
+                    <input asp-for="Email"
+                           type="email"
+                           class="form-control"
+                           placeholder="Enter your email address"
+                           autocomplete="username" />
+
+                    <span asp-validation-for="Email"
+                          class="text-danger">
+                    </span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Password"
+                           class="form-label fw-semibold">
+                        Password
+                    </label>
+
+                    <input asp-for="Password"
+                           class="form-control"
+                           placeholder="Enter your password"
+                           autocomplete="current-password" />
+
+                    <span asp-validation-for="Password"
+                          class="text-danger">
+                    </span>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input asp-for="RememberMe"
+                           class="form-check-input" />
+
+                    <label asp-for="RememberMe"
+                           class="form-check-label">
+                        Remember me
+                    </label>
+                </div>
+
+                <button type="submit"
+                        class="btn btn-primary btn-lg w-100">
+                    Sign In
+                </button>
+
+            </form>
+
+            <hr class="my-4" />
+
+            <div class="text-center">
+                <p class="text-muted mb-0">
+                    Don't have an account?
+
+                    <a asp-controller="Account"
+                       asp-action="Register"
+                       class="fw-semibold text-decoration-none">
+                        Create an account
+                    </a>
+                </p>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

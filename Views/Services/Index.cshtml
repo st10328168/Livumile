@@ -1,0 +1,109 @@
+﻿@model IEnumerable<Livumile.Models.Service>
+
+@{
+    ViewData["Title"] = "Our Services";
+}
+
+<div class="container py-5">
+
+    <div class="text-center mb-5">
+        <span class="text-uppercase text-primary fw-semibold">
+            Livumile Wellness
+        </span>
+
+        <h1 class="display-5 fw-bold mt-2">
+            Our Consultation Services
+        </h1>
+
+        <p class="text-muted mx-auto" style="max-width: 650px;">
+            Take a step towards clarity, guidance and personal growth.
+            Explore our available consultations and book a session
+            with Khehla Manjoro.
+        </p>
+    </div>
+
+    <div class="row g-4 justify-content-center">
+
+        @if (Model != null && Model.Any())
+        {
+            @foreach (var service in Model)
+            {
+                <div class="col-md-6 col-lg-4">
+
+                    <div class="card h-100 border-0 shadow-sm rounded-4">
+
+                        <div class="card-body p-4 d-flex flex-column">
+
+                            <div class="mb-3">
+                                <span class="badge bg-light text-primary px-3 py-2">
+                                    Consultation
+                                </span>
+                            </div>
+
+                            <h4 class="fw-bold mb-3">
+                                @service.Name
+                            </h4>
+
+                            <p class="text-muted flex-grow-1">
+                                @service.Description
+                            </p>
+
+                            <hr />
+
+                            <div class="mb-3">
+                                <small class="text-muted d-block">
+                                    Consultation price
+                                </small>
+
+                                <h3 class="text-primary fw-bold mb-0">
+                                    R @service.Price.ToString("N2")
+                                </h3>
+                            </div>
+
+                            <div class="mb-4">
+                                <small class="text-muted">
+                                    Session duration:
+                                    <strong>
+                                        @service.DurationMinutes minutes
+                                    </strong>
+                                </small>
+                            </div>
+
+                            <a asp-controller="Booking"
+                               asp-action="Create"
+                               asp-route-serviceId="@service.Id"
+                               class="btn btn-primary btn-lg w-100">
+                                Book This Consultation
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+            }
+        }
+        else
+        {
+            <div class="col-12 text-center">
+                <div class="alert alert-info">
+                    No services are currently available.
+                    Please check again later.
+                </div>
+            </div>
+        }
+
+    </div>
+
+    <div class="text-center mt-5">
+        <p class="text-muted mb-1">
+            All appointments are scheduled with Khehla Manjoro.
+        </p>
+
+        <small class="text-muted">
+            Arrival times are assigned automatically when you book.
+            Consultations may run longer than their listed duration.
+        </small>
+    </div>
+
+</div>

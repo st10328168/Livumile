@@ -1,0 +1,318 @@
+﻿@model Livumile.ViewModels.BookAppointmentViewModel
+
+@{
+    ViewData["Title"] = "Book an Appointment";
+
+    var southAfricaTimeZone = TimeZoneInfo.FindSystemTimeZoneById(
+        OperatingSystem.IsWindows()
+            ? "South Africa Standard Time"
+            : "Africa/Johannesburg");
+
+    var today = DateOnly.FromDateTime(
+        TimeZoneInfo.ConvertTimeFromUtc(
+            DateTime.UtcNow,
+            southAfricaTimeZone));
+
+    var earliestDate = today.AddDays(1);
+
+    if (earliestDate.DayOfWeek == DayOfWeek.Monday)
+    {
+        earliestDate = earliestDate.AddDays(1);
+    }
+
+    var minimumDate = earliestDate.ToString("yyyy-MM-dd");
+}
+
+<div class="container py-5">
+
+    <div class="card border-0 shadow-sm rounded-4 mx-auto"
+         style="max-width: 600px;">
+
+        <div class="card-body p-4 p-md-5">
+
+            <div class="text-center mb-4">
+
+                <span class="text-primary fw-semibold text-uppercase">
+                    Livumile Wellness
+                </span>
+
+                <h2 class="fw-bold mt-2">
+                    Book Your Consultation
+                </h2>
+
+                <p class="text-muted">
+                    Choose your preferred appointment date and
+                    consultation type.
+                </p>
+
+            </div>
+
+            <div class="bg-light rounded-3 p-3 mb-4">
+
+                <small class="text-muted">Selected service</small>
+
+                <h5 class="fw-bold mb-1">
+                    @ViewBag.ServiceName
+                </h5>
+
+                <h4 class="text-primary fw-bold mb-0">
+                    R @Convert.ToDecimal(ViewBag.ServicePrice).ToString("N2")
+                </h4>
+
+            </div>
+
+            <div class="alert alert-info">
+
+                <h6 class="fw-bold">
+                    Appointment Schedule
+                </h6>
+
+                <p>
+                    Appointments are available Tuesday to Sunday.
+                    Mondays are closed.
+                </p>
+
+                <p class="mb-2">
+                    <strong>Available arrival slots:</strong>
+                </p>
+
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <span class="badge bg-primary">09:00</span>
+                    <span class="badge bg-primary">10:30</span>
+                    <span class="badge bg-primary">12:30</span>
+                    <span class="badge bg-primary">15:00</span>
+                    <span class="badge bg-primary">16:30</span>
+                </div>
+
+                <p class="mb-0">
+                    You select the date. Livumile automatically assigns
+                    the first available arrival time. Consultations may
+                    run longer than expected, so your arrival time is
+                    not a guaranteed consultation start time.
+                </p>
+
+            </div>
+
+            <form asp-controller="Booking"
+                  asp-action="Create"
+                  method="post"
+                  id="bookingForm">
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3">
+                </div>
+
+                <input asp-for="ServiceId" type="hidden" />
+
+                <div class="mb-4">
+
+                    <label asp-for="AppointmentType"
+                           class="form-label fw-semibold">
+                        Consultation Type
+                    </label>
+
+                    <select asp-for="AppointmentType"
+                            class="form-select">
+
+                        <option value="">
+                            Select consultation type
+                        </option>
+
+                        <option value="Online">
+                            Online Consultation
+                        </option>
+
+                        <option value="InPerson">
+                            In-Person Consultation
+                        </option>
+
+                    </select>
+
+                    <span asp-validation-for="AppointmentType"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <div class="mb-4">
+
+                    <label asp-for="AppointmentDate"
+                           class="form-label fw-semibold">
+                        Preferred Appointment Date
+                    </label>
+
+                    <input asp-for="AppointmentDate"
+                           type="date"
+                           min="@minimumDate"
+                           class="form-control"
+                           id="AppointmentDate" />
+
+                    <span asp-validation-for="AppointmentDate"
+                          class="text-danger">
+                    </span>
+
+                    <div id="availabilityMessage"
+                         class="small mt-2 text-muted">
+                        Checking appointment availability...
+                    </div>
+
+                    <div id="dateError"
+                         class="text-danger small mt-2"
+                         role="alert">
+                    </div>
+
+                    <small class="text-muted d-block mt-2">
+                        Earliest available date:
+                        @earliestDate.ToString("dd MMMM yyyy").
+                        Each date has a maximum of five arrival slots.
+                        Mondays, closed dates and fully booked dates
+                        cannot be booked.
+                    </small>
+
+                </div>
+
+                <div class="alert alert-warning">
+
+                    <h6 class="fw-bold">
+                        Payment Information
+                    </h6>
+
+                    <p class="mb-0">
+                        Full payment is required for your consultation.
+                        After submitting your booking, you will receive
+                        a confirmation with your assigned arrival time.
+                        You can then proceed to PayFast to complete
+                        your payment.
+                    </p>
+
+                </div>
+
+                <button type="submit"
+                        class="btn btn-primary btn-lg w-100"
+                        id="submitBooking">
+                    Submit Booking
+                </button>
+
+                <div class="text-center mt-3">
+
+                    <a asp-controller="Services"
+                       asp-action="Index"
+                       class="text-decoration-none">
+                        Back to Services
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const dateInput = document.getElementById("AppointmentDate");
+            const bookingForm = document.getElementById("bookingForm");
+            const dateError = document.getElementById("dateError");
+            const availabilityMessage =
+                document.getElementById("availabilityMessage");
+
+            const unavailableDates = new Set();
+
+            let availabilityLoaded = false;
+            let availabilityFailed = false;
+
+            const availabilityRequest = fetch(
+                '@Url.Action("UnavailableDates", "Booking")'
+            )
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error("Could not retrieve unavailable dates.");
+                    }
+
+                    return response.json();
+                })
+                .then(dates => {
+
+                    dates.forEach(date => unavailableDates.add(date));
+
+                    availabilityLoaded = true;
+
+                    availabilityMessage.textContent =
+                        "Availability checked. Unavailable dates will be rejected.";
+
+                    availabilityMessage.className =
+                        "small mt-2 text-success";
+
+                    checkSelectedDate();
+                })
+                .catch(error => {
+
+                    console.error(error);
+
+                    availabilityFailed = true;
+
+                    availabilityMessage.textContent =
+                        "We could not check appointment availability. Please refresh the page and try again.";
+
+                    availabilityMessage.className =
+                        "small mt-2 text-danger";
+                });
+            function checkSelectedDate() {
+
+                dateError.textContent = "";
+
+                if (!dateInput.value || !availabilityLoaded) {
+                    return true;
+                }
+
+                if (unavailableDates.has(dateInput.value)) {
+
+                    dateError.textContent =
+                        "This date is unavailable. Please choose another date.";
+
+                    dateInput.value = "";
+
+                    return false;
+                }
+
+                return true;
+            }
+
+            dateInput.addEventListener("change", function () {
+                checkSelectedDate();
+            });
+
+            bookingForm.addEventListener("submit", async function (event) {
+
+                event.preventDefault();
+
+                await availabilityRequest;
+                if (availabilityFailed || !availabilityLoaded) {
+                    dateError.textContent =
+                        "Appointment availability could not be verified. Please refresh the page and try again.";
+
+                    return;
+                }
+
+                if (!checkSelectedDate()) {
+                    return;
+                }
+
+                if (!dateInput.value) {
+                    dateError.textContent =
+                        "Please select an appointment date.";
+                    dateInput.focus();
+                    return;
+                }
+
+                bookingForm.submit();
+            });
+
+        });
+    </script>
+}

@@ -1,0 +1,113 @@
+﻿@model IEnumerable<Livumile.Models.Service>
+
+@{
+    ViewData["Title"] = "Welcome to Livumile";
+}
+
+<div class="container py-5">
+
+    <section class="text-center py-5">
+        <span class="text-primary fw-semibold text-uppercase">
+            Welcome to Livumile
+        </span>
+
+        <h1 class="display-4 fw-bold mt-3">
+            Your Journey Towards Wellness Starts Here
+        </h1>
+
+        <p class="lead text-muted mx-auto mt-3"
+           style="max-width: 700px;">
+            Discover personal consultations, spiritual guidance
+            and wellness services with Khehla Manjoro.
+        </p>
+
+        <a asp-controller="Services"
+           asp-action="Index"
+           class="btn btn-primary btn-lg mt-3 px-4">
+            Explore Our Services
+        </a>
+    </section>
+
+    <hr class="my-5" />
+
+    <section class="mb-5">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Our Available Services</h2>
+
+            <p class="text-muted">
+                Choose a consultation that suits your needs.
+            </p>
+        </div>
+
+        <div class="row g-4 justify-content-center">
+
+            @if (Model != null && Model.Any())
+            {
+                @foreach (var service in Model)
+                {
+                    <div class="col-md-6 col-lg-4">
+
+                        <div class="card h-100 border-0 shadow-sm rounded-4">
+
+                            <div class="card-body p-4 d-flex flex-column">
+
+                                <h4 class="fw-bold mb-3">
+                                    @service.Name
+                                </h4>
+
+                                <p class="text-muted flex-grow-1">
+                                    @service.Description
+                                </p>
+
+                                <h3 class="text-primary fw-bold">
+                                    R @service.Price.ToString("N2")
+                                </h3>
+
+                                <p class="text-muted">
+                                    @service.DurationMinutes minutes
+                                </p>
+
+                                <a asp-controller="Booking"
+                                   asp-action="Create"
+                                   asp-route-serviceId="@service.Id"
+                                   class="btn btn-primary w-100">
+                                    Book Now
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="col-12 text-center">
+                    <p class="text-muted">
+                        Our services will be available soon.
+                        Please check again later.
+                    </p>
+                </div>
+            }
+
+        </div>
+    </section>
+
+    <section class="text-center bg-light rounded-4 p-5 mt-5">
+        <h2 class="fw-bold">Ready to Book Your Consultation?</h2>
+
+        <p class="text-muted mt-3">
+            Select your preferred service and choose an available date.
+            Your arrival time will be assigned automatically.
+        </p>
+
+        <a asp-controller="Services"
+           asp-action="Index"
+           class="btn btn-primary btn-lg mt-2">
+            Book an Appointment
+        </a>
+    </section>
+
+</div>
+

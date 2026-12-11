@@ -1,0 +1,214 @@
+﻿@model IEnumerable<Livumile.Models.Appointment>
+
+@using Livumile.Models
+
+@{
+    ViewData["Title"] = "My Appointments";
+
+    var timeZoneId = OperatingSystem.IsWindows()
+        ? "South Africa Standard Time"
+        : "Africa/Johannesburg";
+
+    var southAfricaTimeZone =
+        TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+
+    var payments = ViewBag.Payments as Dictionary<int, Payment>
+                   ?? new Dictionary<int, Payment>();
+}
+
+<div class="container py-5">
+
+    <div class="mb-4">
+        <span class="text-primary fw-semibold text-uppercase">
+            Livumile Wellness
+        </span>
+
+        <h2 class="fw-bold mt-2">My Appointments</h2>
+
+        <p class="text-muted">
+            View your upcoming and previous Livumile bookings
+            and payment information.
+        </p>
+    </div>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-5 text-center">
+
+                <h5 class="fw-bold">No appointments yet</h5>
+
+                <p class="text-muted">
+                    You haven't booked any consultations with Livumile yet.
+                </p>
+
+                <a asp-controller="Services"
+                   asp-action="Index"
+                   class="btn btn-primary">
+                    Explore Our Services
+                </a>
+
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+
+            @foreach (var appointment in Model)
+            {
+                var localDate = TimeZoneInfo.ConvertTimeFromUtc(
+                    DateTime.SpecifyKind(
+                        appointment.AppointmentDate,
+                        DateTimeKind.Utc),
+                    southAfricaTimeZone);
+
+                payments.TryGetValue(
+                    appointment.Id,
+                    out var payment);
+
+                var paymentStatus = payment?.PaymentStatus ?? "Not available";
+
+                <div class="col-12">
+
+                    <div class="card border-0 shadow-sm rounded-4">
+
+                        <div class="card-body p-4">
+
+                            <div class="d-flex justify-content-between flex-wrap gap-3">
+
+                                <div class="flex-grow-1">
+
+                                    <span class="text-primary fw-semibold small">
+                                        BOOKING #@appointment.Id
+                                    </span>
+
+                                    <h5 class="fw-bold mt-2">
+                                        @(appointment.Service?.Name ?? "Consultation")
+                                    </h5>
+
+                                    <div class="mt-3">
+
+                                        <p class="mb-2">
+                                            <strong>Appointment date:</strong>
+                                            @localDate.ToString("dd MMMM yyyy")
+                                        </p>
+
+                                        <p class="mb-2">
+                                            <strong>Arrival time:</strong>
+                                            @localDate.ToString("HH:mm")
+                                            (South African time)
+                                        </p>
+
+                                        <p class="mb-2">
+                                            <strong>Appointment type:</strong>
+                                            @(appointment.AppointmentType == "Online"
+                                                ? "Online Consultation"
+                                                : "In-Person Consultation")
+                                        </p>
+
+                                        <p class="mb-2">
+                                            <strong>Session duration:</strong>
+                                            @(appointment.Service?.DurationMinutes ?? 0)
+                                            minutes
+                                        </p>
+
+                                        <p class="mb-2">
+                                            <strong>Consultation price:</strong>
+                                            R @(payment?.Amount.ToString("N2") ?? "Not available")
+                                        </p>
+
+                                    </div>
+
+                                    <div class="mt-3">
+
+                                        <strong>Payment status:</strong>
+
+                                        @if (payment == null)
+                                        {
+                                            <span class="badge bg-secondary">
+                                                Not available
+                                            </span>
+                                        }
+                                        else if (paymentStatus == "Paid")
+                                        {
+                                            <span class="badge bg-success">
+                                                Paid
+                                            </span>
+                                        }
+                                        else if (paymentStatus == "Failed"
+                                              || paymentStatus == "Cancelled")
+                                        {
+                                            <span class="badge bg-danger">
+                                                @paymentStatus
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark">
+                                                @paymentStatus
+                                            </span>
+                                        }
+
+                                    </div>
+
+                                    <div class="alert alert-light border mt-3 mb-0">
+
+                                        <small class="text-muted">
+                                            Your arrival time is your allocated
+                                            arrival time, not a guaranteed
+                                            consultation start time. Consultations
+                                            may run longer than expected.
+                                        </small>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="text-md-end">
+
+                                    @if (appointment.Status == "Confirmed")
+                                    {
+                                        <span class="badge bg-success">
+                                            Confirmed
+                                        </span>
+                                    }
+                                    else if (appointment.Status == "Cancelled")
+                                    {
+                                        <span class="badge bg-danger">
+                                            Cancelled
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">
+                                            @appointment.Status
+                                        </span>
+                                    }
+
+                                    <div class="mt-3">
+
+                                        <a asp-controller="Booking"
+                                           asp-action="Confirmation"
+                                           asp-route-id="@appointment.Id"
+                                           class="btn btn-outline-primary">
+                                            View Booking
+                                        </a>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            }
+
+        </div>
+    }
+
+</div>
+

@@ -1,0 +1,280 @@
+﻿@model IEnumerable<Livumile.ViewModels.AdminAppointmentViewModel>
+
+@{
+    ViewData["Title"] = "Manage Appointments";
+
+    var timeZoneId = OperatingSystem.IsWindows()
+        ? "South Africa Standard Time"
+        : "Africa/Johannesburg";
+
+    var southAfricaTimeZone =
+        TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+
+    DateOnly? closedDateFilter = ViewBag.ClosedDateFilter;
+}
+
+<div class="container py-5">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <span class="text-primary fw-semibold text-uppercase">
+                Administration
+            </span>
+            <h2 class="fw-bold mt-2">Manage Appointments</h2>
+            <p class="text-muted mb-0">
+                View customer bookings, manage appointments and monitor payments.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="AdminDateClosures"
+               asp-action="Index"
+               class="btn btn-outline-warning">
+                Manage Date Closures
+            </a>
+
+            <a asp-controller="AdminServices"
+               asp-action="Index"
+               class="btn btn-outline-secondary">
+                Manage Services
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["Success"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-warning alert-dismissible fade show">
+            @TempData["Error"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (closedDateFilter.HasValue)
+    {
+        <div class="alert alert-warning">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <strong>Reviewing appointments for a closed date</strong>
+                    <div class="mt-1">
+                        @closedDateFilter.Value.ToString("dd MMMM yyyy")
+                    </div>
+                    <small>
+                        Review existing bookings and cancel individually if necessary.
+                        They have not been cancelled automatically.
+                    </small>
+                </div>
+
+                <a asp-controller="AdminAppointments"
+                   asp-action="Index"
+                   class="btn btn-outline-dark btn-sm">
+                    View All Appointments
+                </a>
+            </div>
+        </div>
+    }
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body text-center p-5">
+                <h5 class="fw-bold">No appointments found</h5>
+                <p class="text-muted mb-0">
+                    @(closedDateFilter.HasValue
+                        ? "There are no active appointments for this closed date."
+                        : "Customer appointments will appear here once bookings are made.")
+                </p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-0">
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Booking</th>
+                                <th>Customer</th>
+                                <th>Service</th>
+                                <th>Date & Arrival</th>
+                                <th>Type</th>
+                                <th>Duration</th>
+                                <th>Amount</th>
+                                <th>Payment</th>
+                                <th>Booking Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var appointment in Model)
+                            {
+                                var localDate = TimeZoneInfo.ConvertTimeFromUtc(
+                                    DateTime.SpecifyKind(
+                                        appointment.AppointmentDate,
+                                        DateTimeKind.Utc),
+                                    southAfricaTimeZone);
+
+                                var paymentStatus = appointment.PaymentStatus ?? "";
+                                var bookingStatus = appointment.AppointmentStatus ?? "";
+
+                                <tr>
+                                    <td class="ps-3">
+                                        <strong>#@appointment.Id</strong>
+                                    </td>
+
+                                    <td>
+                                        <strong>@appointment.CustomerName</strong>
+                                        <div class="small text-muted">
+                                            @appointment.CustomerEmail
+                                        </div>
+                                    </td>
+
+                                    <td>@appointment.ServiceName</td>
+
+                                    <td>
+                                        @localDate.ToString("dd MMM yyyy")
+                                        <div class="fw-semibold">
+                                            Arrival: @localDate.ToString("HH:mm")
+                                        </div>
+                                        <small class="text-muted">
+                                            South African time
+                                        </small>
+
+                                        @if (appointment.IsDateClosed)
+                                        {
+                                            <div class="mt-2">
+                                                <span class="badge bg-warning text-dark">
+                                                    Date closed — review required
+                                                </span>
+                                            </div>
+                                        }
+                                    </td>
+
+                                    <td>@appointment.AppointmentType</td>
+
+                                    <td>@appointment.DurationMinutes min</td>
+
+                                    <td class="fw-semibold">
+                                        R @appointment.PaymentAmount.ToString("N2")
+                                    </td>
+
+                                    <td>
+                                        @if (paymentStatus.Equals("Paid", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <span class="badge bg-success">Paid</span>
+                                        }
+                                        else if (paymentStatus.Equals("Pending", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <span class="badge bg-warning text-dark">Pending</span>
+                                        }
+                                        else if (paymentStatus.Equals("Failed", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <span class="badge bg-danger">Failed</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">
+                                                @(string.IsNullOrWhiteSpace(paymentStatus) ? "Unknown" : paymentStatus)
+                                            </span>
+                                        }
+
+                                        @if (!string.IsNullOrWhiteSpace(appointment.PaymentReference))
+                                        {
+                                            <div class="small text-muted mt-1">
+                                                @appointment.PaymentReference
+                                            </div>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        @if (bookingStatus.Equals("Confirmed", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <span class="badge bg-success">Confirmed</span>
+                                        }
+                                        else if (bookingStatus.Equals("Pending", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <span class="badge bg-warning text-dark">Pending</span>
+                                        }
+                                        else if (bookingStatus.Equals("Cancelled", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <span class="badge bg-danger">Cancelled</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">
+                                                @bookingStatus
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        @if (bookingStatus != "Cancelled")
+                                        {
+                                            <form asp-action="UpdateStatus"
+                                                  method="post"
+                                                  class="d-flex flex-column gap-2">
+
+                                                <input type="hidden"
+                                                       name="id"
+                                                       value="@appointment.Id" />
+
+                                                @if (closedDateFilter.HasValue)
+                                                {
+                                                    <input type="hidden"
+                                                           name="closedDate"
+                                                           value="@closedDateFilter.Value.ToString("yyyy-MM-dd")" />
+                                                }
+
+                                                @if (bookingStatus != "Confirmed")
+                                                {
+                                                    <button type="submit"
+                                                            name="status"
+                                                            value="Confirmed"
+                                                            class="btn btn-sm btn-success">
+                                                        Confirm
+                                                    </button>
+                                                }
+
+                                                <button type="submit"
+                                                        name="status"
+                                                        value="Cancelled"
+                                                        class="btn btn-sm btn-outline-danger"
+                                                        onclick="return confirm('Are you sure you want to cancel this appointment?');">
+                                                    Cancel
+                                                </button>
+
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="small text-muted">
+                                                No actions available
+                                            </span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    }
+
+</div>

@@ -1,0 +1,222 @@
+﻿@model Livumile.Models.Appointment
+
+@{
+    ViewData["Title"] = "Booking Confirmation";
+
+    var payment = ViewBag.Payment as Livumile.Models.Payment;
+
+    var appointmentType = Model.AppointmentType == "Online"
+        ? "Online Consultation"
+        : Model.AppointmentType == "InPerson"
+            ? "In-Person Consultation"
+            : Model.AppointmentType;
+
+    var southAfricaTimeZone = TimeZoneInfo.FindSystemTimeZoneById(
+        OperatingSystem.IsWindows()
+            ? "South Africa Standard Time"
+            : "Africa/Johannesburg");
+
+    var southAfricaAppointmentDate = TimeZoneInfo.ConvertTimeFromUtc(
+        DateTime.SpecifyKind(
+            Model.AppointmentDate,
+            DateTimeKind.Utc),
+        southAfricaTimeZone);
+
+    var bookingStatusClass = Model.Status == "Confirmed"
+        ? "bg-success"
+        : Model.Status == "Cancelled"
+            ? "bg-danger"
+            : "bg-warning text-dark";
+
+    var paymentStatusClass = payment?.PaymentStatus == "Paid"
+        ? "bg-success"
+        : payment?.PaymentStatus == "Failed"
+            || payment?.PaymentStatus == "Cancelled"
+                ? "bg-danger"
+                : "bg-warning text-dark";
+
+    var heading = Model.Status == "Cancelled"
+        ? "Booking Cancelled"
+        : Model.Status == "Confirmed"
+            ? "Booking Confirmed!"
+            : "Booking Received!";
+
+    var amount = payment?.Amount ?? Model.Service?.Price ?? 0m;
+}
+
+<div class="container py-5">
+
+    <div class="card border-0 shadow-sm rounded-4 mx-auto"
+         style="max-width: 700px;">
+
+        <div class="card-body p-4 p-md-5">
+
+            <div class="text-center">
+
+                <div class="text-success mb-3">
+                    <i class="bi bi-check-circle-fill"
+                       style="font-size: 3rem;"></i>
+                </div>
+
+                <h1 class="fw-bold mb-3">
+                    @heading
+                </h1>
+
+                <p class="text-muted">
+                    Thank you for choosing Livumile.
+                    Your appointment information is displayed below.
+                </p>
+
+            </div>
+
+            <hr class="my-4" />
+
+            <h4 class="fw-bold mb-4">Appointment Details</h4>
+
+            <p>
+                <strong>Booking Number:</strong>
+                #@Model.Id
+            </p>
+
+            <p>
+                <strong>Service:</strong>
+                @(Model.Service?.Name ?? "Consultation")
+            </p>
+
+            <p>
+                <strong>Appointment Type:</strong>
+                @appointmentType
+            </p>
+
+            <p>
+                <strong>Appointment Date:</strong>
+                @southAfricaAppointmentDate.ToString("dd MMMM yyyy")
+            </p>
+
+            <div class="alert alert-primary">
+
+                <div class="fw-bold">Assigned Arrival Time</div>
+
+                <div class="fs-3 fw-bold">
+                    @southAfricaAppointmentDate.ToString("HH:mm")
+                </div>
+
+                <small>South African time</small>
+
+            </div>
+
+            <div class="alert alert-info">
+                Please arrive at your assigned arrival time.
+                This is your scheduled arrival time, not a guaranteed
+                consultation start time. Consultations may run late.
+            </div>
+
+            <p>
+                <strong>Listed Session Duration:</strong>
+                @(Model.Service?.DurationMinutes ?? 0) minutes
+            </p>
+
+            <p>
+                <strong>Amount Payable:</strong>
+                R @amount.ToString("N2")
+            </p>
+
+            <p>
+                <strong>Booking Status:</strong>
+                <span class="badge @bookingStatusClass">
+                    @Model.Status
+                </span>
+            </p>
+
+            <p>
+                <strong>Payment Status:</strong>
+
+                @if (payment != null)
+                {
+                    <span class="badge @paymentStatusClass">
+                        @payment.PaymentStatus
+                    </span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">
+                        Not available
+                    </span>
+                }
+            </p>
+
+            @if (payment != null)
+            {
+                <p>
+                    <strong>Payment Reference:</strong>
+                    <span class="text-break">
+                        @payment.PaymentReference
+                    </span>
+                </p>
+            }
+
+            <hr class="my-4" />
+
+            @if (Model.Status == "Cancelled")
+            {
+                <div class="alert alert-danger text-center">
+                    This appointment has been cancelled.
+                    Please contact Livumile if you need assistance.
+                </div>
+            }
+            else if (payment != null && payment.PaymentStatus == "Paid")
+            {
+                <div class="alert alert-success text-center">
+                    Your payment has been received successfully.
+                </div>
+            }
+            else if (payment != null && payment.PaymentStatus == "Pending")
+            {
+                <div class="text-center">
+
+                    <p class="text-muted">
+                        Your booking is awaiting payment.
+                        Complete your payment using PayFast.
+                    </p>
+
+                    <a asp-controller="PayFast"
+                       asp-action="Checkout"
+                       asp-route-appointmentId="@Model.Id"
+                       class="btn btn-success btn-lg w-100 mt-2">
+
+                        <i class="bi bi-credit-card"></i>
+                        Pay Now
+
+                    </a>
+
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning text-center">
+                    Your payment could not be confirmed.
+                    Please contact Livumile for assistance.
+                </div>
+            }
+
+            <div class="d-grid gap-2 mt-4">
+
+                <a asp-controller="Booking"
+                   asp-action="MyAppointments"
+                   class="btn btn-outline-primary">
+                    My Appointments
+                </a>
+
+                <a asp-controller="Home"
+                   asp-action="Index"
+                   class="btn btn-primary">
+                    Return to Home
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
