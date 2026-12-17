@@ -98,10 +98,10 @@ using (var scope = app.Services.CreateScope())
 
     var adminUser = await userManager.FindByEmailAsync(adminEmail);
 
-    if (adminUser == null)
+    if (adminUser != null &&
+     !await userManager.IsInRoleAsync(adminUser, adminRole))
     {
-        throw new InvalidOperationException(
-            "The configured administrator account was not found.");
+        await userManager.AddToRoleAsync(adminUser, adminRole);
     }
 
     if (!await userManager.IsInRoleAsync(adminUser, adminRole))
