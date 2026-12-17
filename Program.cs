@@ -98,26 +98,23 @@ using (var scope = app.Services.CreateScope())
 
     var adminUser = await userManager.FindByEmailAsync(adminEmail);
 
-    if (adminUser != null &&
-     !await userManager.IsInRoleAsync(adminUser, adminRole))
+    if (adminUser != null)
     {
-        await userManager.AddToRoleAsync(adminUser, adminRole);
-    }
-
-    if (!await userManager.IsInRoleAsync(adminUser, adminRole))
-    {
-        var assignmentResult = await userManager.AddToRoleAsync(
-            adminUser, adminRole);
-
-        if (!assignmentResult.Succeeded)
+        if (!await userManager.IsInRoleAsync(adminUser, adminRole))
         {
-            throw new InvalidOperationException(
-                string.Join("; ", assignmentResult.Errors.Select(e => e.Description)));
+            var assignmentResult = await userManager.AddToRoleAsync(
+                adminUser, adminRole);
+
+            if (!assignmentResult.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    string.Join("; ", assignmentResult.Errors.Select(e => e.Description)));
+            }
+        }
         }
     }
-}
-// Process forwarded headers before HTTPS redirection and HSTS.
-app.UseForwardedHeaders();
+    // Process forwarded headers before HTTPS redirection and HSTS.
+    app.UseForwardedHeaders();
 
 // Configure HTTP request pipeline
 if (!app.Environment.IsDevelopment())
